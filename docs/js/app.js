@@ -6,7 +6,7 @@
   'use strict';
 
   const COLORES = ['#0d7680', '#e4572e', '#6a4c93', '#d69e00', '#1d6fb8', '#c2185b', '#2e7d32', '#8d5b3e', '#00838f', '#5d4037'];
-  const CLAVE = 'planificador-rutas-v2';
+  const CLAVE = 'planificador-rutas-v3';
   const OSRM = 'https://router.project-osrm.org';
   const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
   const DURACION_SIM_MS = 16000;
@@ -24,6 +24,7 @@
   let modoAgregar = false;
   let sim = null;
   let temporizador = null;
+  let corrida = 0; // descarta resultados de optimizaciones viejas
   const marcadores = new Map();
 
   /* ---------- Mapa ---------- */
@@ -46,7 +47,7 @@
         id: uid++, nombre, lat, lon, demanda, ventanaInicio, ventanaFin,
       })),
       flota: { ...esc.flota },
-      osrm: false,
+      osrm: true, // por defecto, distancias y trazado por calles reales
     };
   }
 
@@ -147,16 +148,16 @@
     if (!solucion) return;
     solucion.geometrias.forEach((geo, v) => {
       L.polyline(geo, { color: '#fff', weight: 8, opacity: 0.9 }).addTo(capaRutas);
-      L.polyline(geo, { color: colorDe(v), weight: 4.5, opacity: 0.95, dashArray: solucion.fuente === 'osrm' ? null : '1 0' })
+      L.polyline(geo, { color: colorDe(v), weight: 4.5, opacity: 0.95, dashArray: solucion.fuente === 'osrm' ? null : '7 7' })
         .bindTooltip(`Vehículo ${v + 1}`, { sticky: true })
         .addTo(capaRutas);
     });
   }
 
-  function lineaRecta(v) {
-    const d = estado.deposito;
-    const pts = [[d.lat, d.lon], ...solucion.rutas[v].map((n) => {
-      const p = solucion.puntos[n];
+  function lineaRecta(v, sol = solucion) {
+    const d = sol.puntos[0];
+    const pts = [[d.lat, d.lon], ...sol.rutas[v].map((n) => {
+      const p = sol.puntos[n];
       return [p.lat, p.lon];
     })];
     if (estado.flota.regreso !== false) pts.push([d.lat, d.lon]);
@@ -197,6 +198,7 @@
 
   /* ---------- Optimización ---------- */
   async function optimizar({ silencioso = false } = {}) {
+    const mia = ++corrida;
     detenerSimulacion();
     if (!estado.paradas.length) {
       solucion = null;
@@ -214,6 +216,7 @@
         btn.textContent = 'Consultando calles…';
         try {
           dist = await matrizOSRM(puntos);
+          if (mia !== corrida) return;
           fuente = 'osrm';
         } catch (e) {
           avisar('No se pudo consultar OSRM (' + e.message + '). Se usa Haversine × factor de desvío.', true, 6000);
@@ -221,18 +224,21 @@
       }
       btn.textContent = 'Optimizando…';
       await esperar(0);
+      if (mia !== corrida) return;
       const r = Motor.resolver(estado.deposito, estado.paradas, estado.flota, dist);
-      solucion = { ...r, ids: estado.paradas.map((p) => p.id), puntos, fuente, geometrias: [] };
-      solucion.geometrias = r.rutas.map((_, v) => lineaRecta(v));
+      const nueva = { ...r, ids: estado.paradas.map((p) => p.id), puntos, fuente, geometrias: [] };
+      nueva.geometrias = r.rutas.map((_, v) => lineaRecta(v, nueva));
       if (fuente === 'osrm') {
-        btn.textContent = 'Trazando recorridos…';
+        btn.textContent = 'Trazando calles…';
         for (let v = 0; v < r.rutas.length; v++) {
           try {
-            solucion.geometrias[v] = await geometriaOSRM(lineaRecta(v).map(([lat, lon]) => ({ lat, lon })));
+            nueva.geometrias[v] = await geometriaOSRM(lineaRecta(v, nueva).map(([lat, lon]) => ({ lat, lon })));
           } catch (e) { /* queda la línea recta */ }
-          await esperar(200);
+          if (mia !== corrida) return;
+          await esperar(150);
         }
       }
+      solucion = nueva;
       renderTodo();
       if (!silencioso) {
         const k = r.kpi, b = r.base.kpi;
@@ -241,18 +247,20 @@
         seleccionarTab('resultados');
       }
     } finally {
-      btn.disabled = false;
-      btn.textContent = 'Optimizar rutas';
+      if (mia === corrida) {
+        btn.disabled = false;
+        btn.textContent = 'Optimizar rutas';
+      }
     }
   }
 
-  /* Cada cambio re-optimiza solo (con Haversine es instantáneo); con OSRM se pide confirmar. */
+  /* Cada cambio re-optimiza solo (con OSRM se espera un momento para no saturar el servicio). */
   function cambio() {
     guardar();
     renderLista();
-    if (solucion && !estado.osrm) {
+    if (solucion) {
       clearTimeout(temporizador);
-      temporizador = setTimeout(() => optimizar({ silencioso: true }), 250);
+      temporizador = setTimeout(() => optimizar({ silencioso: true }), estado.osrm ? 700 : 250);
     } else {
       solucion = null;
       detenerSimulacion();
@@ -446,7 +454,7 @@
     if (c === 'osrm') {
       estado.osrm = e.target.checked;
       guardar();
-      if (estado.osrm) avisar('Distancias por calle activadas: tocá “Optimizar rutas” para recalcular.');
+      if (solucion) optimizar({ silencioso: true });
       return;
     }
     if (c === 'regreso') estado.flota.regreso = e.target.checked;
@@ -458,7 +466,7 @@
     renderFlota();
     if (solucion) {
       // Los costos no cambian el ruteo, pero sí los indicadores: se re-optimiza igual.
-      if (estado.osrm) { guardar(); optimizar({ silencioso: true }); } else cambio();
+      cambio();
     } else guardar();
   });
   $('formFlota').addEventListener('submit', (e) => e.preventDefault());

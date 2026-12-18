@@ -32,7 +32,7 @@ Este es el **problema de ruteo de vehículos con capacidad y ventanas horarias**
 - **Carga de paradas** de tres formas: buscando una dirección (geocodificación con Nominatim), haciendo clic en el mapa o importando un **CSV**.
 - **Flota configurable**: cantidad de vehículos, capacidad en kg, velocidad promedio, hora de salida, jornada máxima, tiempo por entrega y regreso al depósito.
 - **Optimización en milisegundos** y re-optimización automática al mover o editar una parada.
-- **Distancias reales por calle** opcionales con **OSRM** (Open Source Routing Machine sobre OpenStreetMap). Sin conexión a OSRM usa Haversine × factor de desvío.
+- **Recorridos por calles reales** con **OSRM** (Open Source Routing Machine sobre OpenStreetMap): la matriz de distancias y el trazado de cada ruta siguen la red vial. Si OSRM no responde, usa Haversine × factor de desvío y dibuja la ruta punteada.
 - **Tablero de indicadores (KPIs)**: km totales, vehículos usados, costo operativo (combustible + chofer + costo fijo), costo por entrega, % de entregas a tiempo, uso de capacidad, litros de gasoil y kg de CO₂, todo comparado contra la versión sin optimizar.
 - **Itinerario por vehículo** con hora estimada de llegada (ETA), esperas, atrasos, carga acumulada y link a Google Maps con el recorrido.
 - **Simulación de la jornada**: los vehículos se mueven sobre el mapa con un reloj y las entregas se marcan a medida que se completan.
