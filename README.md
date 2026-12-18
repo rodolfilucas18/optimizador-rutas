@@ -1,10 +1,10 @@
 # 🚚 Planificador de Rutas · Optimizador de reparto
 
-[![Tests](https://github.com/rodolfilucas18/planificador-rutas/actions/workflows/tests.yml/badge.svg)](https://github.com/rodolfilucas18/planificador-rutas/actions/workflows/tests.yml)
+[![Tests](https://github.com/rodolfilucas18/optimizador-rutas/actions/workflows/tests.yml/badge.svg)](https://github.com/rodolfilucas18/optimizador-rutas/actions/workflows/tests.yml)
 
 **Mapa web interactivo para planificar y optimizar rutas de reparto.** Asigna paradas a una flota de vehículos con capacidad limitada, respeta ventanas horarias de entrega y jornada máxima, ordena cada recorrido y calcula costos, puntualidad y emisiones. Incluye un motor equivalente en **Python** con menú de consola, tests automáticos y exportación a GeoJSON.
 
-### 👉 [Abrir la demo en vivo](https://rodolfilucas18.github.io/planificador-rutas/)
+### 👉 [Abrir la demo en vivo](https://rodolfilucas18.github.io/optimizador-rutas/)
 
 No requiere instalación: funciona en el navegador (computadora o celular).
 
@@ -62,8 +62,8 @@ El menú original sigue disponible y ahora también optimiza repartos:
 ```
 
 ```bash
-git clone https://github.com/rodolfilucas18/planificador-rutas.git
-cd planificador-rutas
+git clone https://github.com/rodolfilucas18/optimizador-rutas.git
+cd optimizador-rutas
 pip install -r requirements.txt
 python main.py
 ```
@@ -101,7 +101,7 @@ Sólo `nombre`, `lat` y `lon` son obligatorias, así que también funcionan los 
 ## 📁 Estructura del proyecto
 
 ```text
-planificador-rutas/
+optimizador-rutas/
 ├── docs/                    # App web (se publica en GitHub Pages)
 │   ├── index.html
 │   ├── css/app.css
