@@ -93,7 +93,7 @@ Sólo `nombre`, `lat` y `lon` son obligatorias, así que también funcionan los 
 
 ## 🛠️ Tecnologías
 
-- **JavaScript** (sin frameworks ni build), **Leaflet**, OpenStreetMap / CARTO, **OSRM**, Nominatim
+- **JavaScript** (sin frameworks ni build), **Leaflet**, OpenStreetMap, **OSRM**, Nominatim
 - **Python 3**: dataclasses, **Pandas**, **pytest**
 - **GitHub Actions**: tests automáticos en cada cambio y publicación en **GitHub Pages**
 - Formatos: CSV, GeoJSON

@@ -153,6 +153,7 @@ input[type=search], input[type=number], input[type=time], input[type=text] {
 /* Mapa */
 .mapa-caja { position: relative; min-height: 0; }
 #mapa { position: absolute; inset: 0; background: #e8eeec; }
+#mapa .leaflet-tile-pane { filter: grayscale(.75) contrast(.95) brightness(1.04); }
 #mapa.agregando { cursor: crosshair; }
 .reloj, .aviso {
   position: absolute; z-index: 600; left: 50%; transform: translateX(-50%); background: var(--verde); color: var(--blanco);
