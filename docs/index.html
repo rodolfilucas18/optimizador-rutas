@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planificador de Rutas · Optimizador de reparto</title>
+<meta name="description" content="Mapa web interactivo para planificar y optimizar rutas de reparto: varios vehículos con capacidad, ventanas horarias, distancias por calle, costos, CO₂ y hoja de ruta exportable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="7" cy="25" r="4"/><circle cx="25" cy="7" r="4"/><path d="M7 25 C7 14 25 18 25 7" fill="none" stroke-width="3"/></svg>
+    <div>
+      <h1>Planificador de Rutas</h1>
+      <p>Optimizador de reparto para flotas</p>
+    </div>
+  </div>
+  <div class="acciones">
+    <label class="oculto" for="escenario">Escenario</label>
+    <select id="escenario"></select>
+    <button id="btnOptimizar" class="primario">Optimizar rutas</button>
+    <button id="btnSimular" class="secundario" disabled>Simular jornada</button>
+    <div class="menu">
+      <button id="btnExportar" class="secundario" aria-haspopup="true" aria-expanded="false">Exportar</button>
+      <div id="menuExportar" class="menu-lista" hidden>
+        <button data-exp="hoja">Hoja de ruta (CSV)</button>
+        <button data-exp="geojson">Mapa (GeoJSON)</button>
+        <button data-exp="paradas">Paradas (CSV)</button>
+        <button data-exp="imprimir">Imprimir hoja de ruta</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="kpis" id="kpis" aria-live="polite">
+  <p class="vacio">Elegí un escenario o cargá tus paradas y tocá <b>Optimizar rutas</b>.</p>
+</section>
+
+<main class="cuerpo">
+  <aside class="panel">
+    <nav class="pestanas" role="tablist">
+      <button role="tab" data-tab="resultados" aria-selected="true">Resultados</button>
+      <button role="tab" data-tab="paradas" aria-selected="false">Paradas <span id="cuentaParadas"></span></button>
+      <button role="tab" data-tab="flota" aria-selected="false">Flota y costos</button>
+    </nav>
+
+    <div class="tab" id="tab-resultados">
+      <div id="resultados"><p class="ayuda">Todavía no hay una solución calculada.</p></div>
+    </div>
+
+    <div class="tab" id="tab-paradas" hidden>
+      <form id="formBuscar" class="fila">
+        <label class="oculto" for="buscar">Buscar dirección</label>
+        <input id="buscar" type="search" placeholder="Buscar dirección o lugar…" autocomplete="off">
+        <button class="secundario">Buscar</button>
+      </form>
+      <ul id="resultadosBusqueda" class="sugerencias"></ul>
+      <div class="fila herramientas">
+        <button id="btnModoAgregar" class="secundario" aria-pressed="false">Agregar con clic en el mapa</button>
+        <label class="boton secundario">Importar CSV<input id="archivoCsv" type="file" accept=".csv,text/csv" hidden></label>
+        <button id="btnVaciar" class="texto">Vaciar</button>
+      </div>
+      <p class="ayuda">CSV: <code>nombre,lat,lon,demanda,ventana_inicio,ventana_fin</code>. La primera fila (o la que tenga <code>tipo=deposito</code>) es el depósito. Podés arrastrar los marcadores para moverlos.</p>
+      <div id="listaParadas"></div>
+    </div>
+
+    <div class="tab" id="tab-flota" hidden>
+      <form id="formFlota" class="grilla">
+        <fieldset>
+          <legend>Vehículos</legend>
+          <label>Vehículos disponibles<input id="f-vehiculos" type="number" min="1" step="1"></label>
+          <label>Capacidad por vehículo (kg)<input id="f-capacidad" type="number" min="0" step="50"><small>0 = sin límite</small></label>
+          <label>Velocidad promedio (km/h)<input id="f-velocidad" type="number" min="5" step="1"></label>
+          <label>Hora de salida<input id="f-salida" type="time"></label>
+          <label>Jornada máxima (h)<input id="f-jornadaHoras" type="number" min="0" step="0.5"><small>0 = sin límite</small></label>
+          <label>Tiempo por entrega (min)<input id="f-servicioMin" type="number" min="0" step="1"></label>
+          <label class="check"><input id="f-regreso" type="checkbox"> Vuelven al depósito</label>
+        </fieldset>
+        <fieldset>
+          <legend>Costos</legend>
+          <label>Consumo (L/100 km)<input id="f-consumo" type="number" min="0" step="0.5"></label>
+          <label>Precio del gasoil ($/L)<input id="f-precioLitro" type="number" min="0" step="10"></label>
+          <label>Costo del chofer ($/h)<input id="f-costoHora" type="number" min="0" step="100"></label>
+          <label>Costo fijo por vehículo ($/día)<input id="f-costoFijo" type="number" min="0" step="1000"></label>
+          <small class="ayuda">Valores de referencia editables, no precios oficiales.</small>
+        </fieldset>
+        <fieldset>
+          <legend>Distancias</legend>
+          <label class="check"><input id="f-osrm" type="checkbox"> Usar distancias reales por calle (OSRM)</label>
+          <label>Factor de desvío sin OSRM<input id="f-factorDesvio" type="number" min="1" step="0.05"><small>Multiplica la línea recta (Haversine) para aproximar el recorrido vial.</small></label>
+        </fieldset>
+      </form>
+    </div>
+  </aside>
+
+  <div class="mapa-caja">
+    <div id="mapa" aria-label="Mapa de rutas"></div>
+    <div id="reloj" class="reloj" hidden></div>
+    <div id="aviso" class="aviso" role="status" hidden></div>
+  </div>
+</main>
+
+<section id="impresion" class="impresion"></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/escenarios.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

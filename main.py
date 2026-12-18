@@ -1,7 +1,12 @@
 # main.py
-import datos
+import os
+
 import calculos
+import datos
 import validacion
+from planificador import Flota, resolver
+from planificador.archivos import exportar_geojson, exportar_hoja_csv, leer_csv
+from planificador.ruteo import min_a_hhmm
 
 
 def mostrar_ruta(ruta):
@@ -69,6 +74,55 @@ def elegir_ruta_existente():
     return None
 
 
+def pedir_numero(texto, defecto):
+    valor = validacion.convertir_coordenada(input(f"{texto} [{defecto}]: ") or defecto)
+    return defecto if valor is None else valor
+
+
+def optimizar_reparto(archivo):
+    """Optimiza el reparto: la primera fila (o la de tipo=deposito) es el depósito."""
+    try:
+        deposito, paradas = leer_csv(os.path.join(datos.DIR_RUTAS, archivo))
+    except (ValueError, FileNotFoundError) as e:
+        print(f"✗ {e}")
+        return None
+    if not paradas:
+        print("✗ Se necesita al menos un destino además del depósito.")
+        return None
+    print(f"Depósito: {deposito.nombre} · {len(paradas)} destinos")
+    print("Parámetros de la flota (Enter = valor por defecto):")
+    flota = Flota(
+        capacidad=pedir_numero("Capacidad por vehículo en kg (0 = sin límite)", 1500),
+        velocidad=pedir_numero("Velocidad promedio km/h", 25),
+        jornada_horas=pedir_numero("Jornada máxima en horas (0 = sin límite)", 9),
+    )
+    sol = resolver(deposito, paradas, flota)
+    print("\n=== REPARTO OPTIMIZADO ===")
+    for v, (ruta, ev) in enumerate(zip(sol.rutas, sol.evaluaciones), start=1):
+        print(f"\nVehículo {v}: {ev.km:.1f} km · {ev.duracion / 60:.1f} h · carga {ev.carga:g} kg")
+        if flota.jornada_horas and ev.duracion > flota.jornada_horas * 60:
+            print(f"  ⚠ Excede la jornada de {flota.jornada_horas:g} h aun con un solo destino")
+        for orden, (i, llegada, atraso) in enumerate(ev.llegadas, start=1):
+            aviso = f"  ⚠ {atraso:.0f} min tarde" if atraso > 0.5 else ""
+            print(f"  {orden:>2}. {min_a_hhmm(llegada)}  {paradas[i - 1].nombre}{aviso}")
+    k, b = sol.kpi, sol.base_kpi
+    print("\n=== INDICADORES ===")
+    print(f"Vehículos: {k['vehiculos']} · Distancia: {k['km']} km · Costo estimado: $ {k['costo']:,}".replace(",", "."))
+    print(f"Puntualidad: {k['puntualidad']:.0%} · CO₂: {k['co2_kg']} kg · Uso de capacidad: {k['utilizacion']:.0%}")
+    print(f"Sin optimizar (orden de la lista): {b['km']} km → ahorro de {sol.ahorro_pct:.0%}")
+    return deposito, paradas, sol
+
+
+def exportar_reparto(archivo):
+    resultado = optimizar_reparto(archivo)
+    if not resultado:
+        return
+    os.makedirs(datos.DIR_REPORTES, exist_ok=True)
+    base = os.path.join(datos.DIR_REPORTES, archivo.removesuffix(".csv"))
+    print(f"✓ Hoja de ruta: {exportar_hoja_csv(base + '_hoja_de_ruta.csv', *resultado)}")
+    print(f"✓ GeoJSON (abrilo en geojson.io o QGIS): {exportar_geojson(base + '.geojson', *resultado)}")
+
+
 def mostrar_menu(archivo, ruta):
     print("\n╔════════════════════════════════════════╗")
     print("║     GESTOR DE RUTAS GEOGRÁFICAS        ║")
@@ -84,7 +138,9 @@ def mostrar_menu(archivo, ruta):
     print("5. Cargar ruta existente")
     print("6. Ver análisis (Pandas)")
     print("7. Exportar reporte")
-    print("8. Salir")
+    print("8. Optimizar reparto (flota, capacidad y ventanas horarias)")
+    print("9. Exportar reparto optimizado (hoja de ruta CSV + GeoJSON)")
+    print("0. Salir")
 
 
 def main():
@@ -100,7 +156,7 @@ def main():
         mostrar_menu(archivo_actual, ruta_actual)
         opcion = input("\nOpción: ").strip()
 
-        if opcion in ("1", "2", "3", "6", "7") and not archivo_actual:
+        if opcion in ("1", "2", "3", "6", "7", "8", "9") and not archivo_actual:
             print("✗ Primero creá una ruta nueva (4) o cargá una existente (5).")
             continue
 
@@ -149,6 +205,12 @@ def main():
                 print("✗ Formato inválido.")
 
         elif opcion == "8":
+            optimizar_reparto(archivo_actual)
+
+        elif opcion == "9":
+            exportar_reparto(archivo_actual)
+
+        elif opcion in ("0", "10"):
             if archivo_actual:
                 datos.guardar_ruta(ruta_actual, archivo_actual)
             print("¡Hasta luego! Ruta guardada automáticamente.")

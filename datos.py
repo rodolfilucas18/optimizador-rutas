@@ -11,6 +11,8 @@ import validacion
 BASE = os.path.dirname(os.path.abspath(__file__))
 DIR_RUTAS = os.path.join(BASE, "rutas")
 DIR_REPORTES = os.path.join(BASE, "reportes")
+# Columnas opcionales para ruteo logístico (se conservan al guardar)
+COLUMNAS_EXTRA = ["demanda", "ventana_inicio", "ventana_fin", "servicio_min", "tipo"]
 
 RUTA_EJEMPLO = [
     {"nombre": "Buenos Aires", "lat": -34.6, "lon": -58.4},
@@ -31,7 +33,8 @@ def guardar_ruta(ruta, nombre_archivo):
     try:
         os.makedirs(DIR_RUTAS, exist_ok=True)
         with open(_ruta_archivo(nombre_archivo), "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=["nombre", "lat", "lon"])
+            extras = [c for c in COLUMNAS_EXTRA if any(d.get(c) not in (None, "") for d in ruta)]
+            writer = csv.DictWriter(f, fieldnames=["nombre", "lat", "lon", *extras], extrasaction="ignore")
             writer.writeheader()
             writer.writerows(ruta)
         return True
@@ -53,7 +56,9 @@ def cargar_ruta(nombre_archivo):
                 if lat is None or lon is None or not validacion.es_coordenada_valida(lat, lon):
                     print(f"Fila ignorada (coordenadas inválidas): {fila['nombre']}")
                     continue
-                ruta.append({"nombre": fila["nombre"], "lat": lat, "lon": lon})
+                destino = {"nombre": fila["nombre"], "lat": lat, "lon": lon}
+                destino.update({c: fila[c] for c in COLUMNAS_EXTRA if fila.get(c)})
+                ruta.append(destino)
             return ruta
     except FileNotFoundError:
         print(f"Archivo '{nombre_archivo}' no encontrado. Creando ruta nueva.")

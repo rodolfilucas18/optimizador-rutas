@@ -1,23 +1,23 @@
 # calculos.py
+"""Cálculos usados por el menú de consola. Usa la fórmula de Haversine (planificador.geo)."""
 
-def distancia_entre(lat1, lon1, lat2, lon2):
-    """Distancia euclidiana simplificada (en grados)."""
-    return ((lat2 - lat1) ** 2 + (lon2 - lon1) ** 2) ** 0.5
+from planificador.geo import haversine_km, link_google_maps
+from planificador.geo import punto_medio as _punto_medio
 
 
 def distancia_km(lat1, lon1, lat2, lon2):
-    """Convierte la distancia en grados a km aproximados."""
-    return round(distancia_entre(lat1, lon1, lat2, lon2) * 111, 1)
+    """Distancia real sobre la superficie terrestre, en km (Haversine)."""
+    return round(haversine_km(lat1, lon1, lat2, lon2), 1)
 
 
 def punto_medio(lat1, lon1, lat2, lon2):
-    """Retorna el punto medio entre dos coordenadas."""
-    return ((lat1 + lat2) / 2, (lon1 + lon2) / 2)
+    """Punto medio geodésico entre dos coordenadas."""
+    return _punto_medio(lat1, lon1, lat2, lon2)
 
 
 def generar_link_maps(lat, lon):
     """Genera un link de Google Maps para una coordenada."""
-    return f"https://www.google.com/maps?q={lat},{lon}"
+    return link_google_maps(lat, lon)
 
 
 def distancia_total_km(ruta):
@@ -25,5 +25,5 @@ def distancia_total_km(ruta):
     total = 0
     for i in range(len(ruta) - 1):
         a, b = ruta[i], ruta[i + 1]
-        total += distancia_km(a["lat"], a["lon"], b["lat"], b["lon"])
+        total += haversine_km(a["lat"], a["lon"], b["lat"], b["lon"])
     return round(total, 1)
