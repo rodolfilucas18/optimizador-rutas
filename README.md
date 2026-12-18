@@ -1,70 +1,125 @@
-# Planificador de Rutas Geográficas
+# 🗺️ Planificador de Rutas Geográficas
 
-## Descripción
+Aplicación de consola en **Python** para armar, guardar y analizar rutas de viaje a partir de coordenadas geográficas. Permite cargar destinos (nombre, latitud y longitud), calcular la distancia aproximada del recorrido, generar links de Google Maps para cada punto, analizar la ruta con **Pandas** y exportar reportes en TXT o CSV.
 
-Proyecto desarrollado en Python orientado a la planificación y gestión de rutas geográficas mediante el procesamiento de datos y cálculos espaciales.
+Proyecto realizado como práctica de programación aplicada a la geografía: manejo de archivos, validación de datos, modularización del código y análisis de datos tabulares.
 
-El objetivo es desarrollar una herramienta que permita organizar recorridos, realizar cálculos asociados a rutas y facilitar la toma de decisiones en tareas de planificación territorial y logística.
+---
 
-## Objetivos
+## ✨ Funcionalidades
 
-- Procesar y organizar datos relacionados con rutas.
-- Realizar cálculos mediante funciones desarrolladas en Python.
-- Validar los datos de entrada para garantizar su consistencia.
-- Generar resultados a partir de los datos proporcionados.
+- **Gestión de rutas:** crear rutas nuevas, cargar rutas guardadas y agregar o eliminar destinos desde un menú interactivo.
+- **Guardado automático:** cada cambio se guarda en un archivo CSV dentro de la carpeta `rutas/`.
+- **Validación de datos:** se controla que los nombres no estén vacíos y que las coordenadas estén en rango (latitud de -90 a 90, longitud de -180 a 180). También acepta coma decimal (`-34,6`).
+- **Cálculos geográficos:** distancia entre destinos consecutivos, distancia total de la ruta y punto medio entre coordenadas.
+- **Links de Google Maps:** genera un enlace para ver cada destino en el mapa.
+- **Análisis con Pandas:** cantidad de destinos, punto más al norte y más al sur, centro aproximado de la ruta y distancia total.
+- **Exportación de reportes:**
+  - **TXT:** reporte legible con la lista de destinos, links y estadísticas.
+  - **CSV:** tabla con orden, coordenadas, km desde el destino anterior y link de Maps.
 
-## Estructura del proyecto
+---
+
+## 🖥️ Vista previa
+
+```text
+╔════════════════════════════════════════╗
+║     GESTOR DE RUTAS GEOGRÁFICAS        ║
+╚════════════════════════════════════════╝
+
+Ruta actual: ejemplo.csv (6 destinos)
+
+1. Ver ruta actual
+2. Agregar destino
+3. Eliminar destino
+4. Nueva ruta
+5. Cargar ruta existente
+6. Ver análisis (Pandas)
+7. Exportar reporte
+8. Salir
+```
+
+Ejemplo del análisis de la ruta de ejemplo (Buenos Aires, Córdoba, Mendoza, Salta, Rosario y Neuquén):
+
+```text
+=== ANÁLISIS DE RUTA ===
+Total de destinos: 6
+Más al norte: Salta (-24.8)
+Más al sur: Neuquén (-38.95)
+Centro aproximado: (-32.59, -64.26)
+Distancia total (en orden de la ruta): ~4344.5 km
+```
+
+---
+
+## 🛠️ Tecnologías
+
+- **Python 3**
+- **Pandas** (análisis de datos)
+- Módulos estándar: `csv`, `os`, `datetime`
+- Git y GitHub
+- Visual Studio Code
+
+---
+
+## 📁 Estructura del proyecto
 
 ```text
 planificador-rutas/
-│
-├── validacion.py   # Validación de datos de entrada
-├── calculos.py     # Funciones y operaciones de cálculo
-├── datos.py        # Gestión y organización de datos
-├── main.py         # Ejecución principal del programa
-└── ejemplo.py      # Ejemplo de utilización
+├── main.py          # Menú interactivo y flujo principal del programa
+├── datos.py         # Guardar, cargar y listar rutas; análisis con Pandas; exportar reportes
+├── calculos.py      # Distancias, punto medio y links de Google Maps
+├── validacion.py    # Validación de nombres y coordenadas
+├── rutas/           # Rutas guardadas en CSV (incluye ejemplo.csv)
+└── reportes/        # Reportes exportados (TXT y CSV)
 ```
 
-## Tecnologías utilizadas
+Formato de los archivos de ruta (`rutas/*.csv`):
 
-- Python 3
-- Git
-- GitHub
-- Visual Studio Code
+```csv
+nombre,lat,lon
+Buenos Aires,-34.6,-58.4
+Córdoba,-31.4,-64.2
+```
 
-## Instalación y ejecución
+---
+
+## 🚀 Instalación y uso
 
 1. Clonar el repositorio:
 
-```bash
-git clone https://github.com/rodolfilucas18/planificador-rutas.git
-```
+   ```bash
+   git clone https://github.com/rodolfilucas18/planificador-rutas.git
+   cd planificador-rutas
+   ```
 
-2. Ingresar al directorio:
+2. Instalar la dependencia:
 
-```bash
-cd planificador-rutas
-```
+   ```bash
+   pip install pandas
+   ```
 
 3. Ejecutar el programa:
 
-```bash
-python main.py
-```
+   ```bash
+   python main.py
+   ```
 
-## Aplicaciones potenciales
-
-- Planificación de recorridos.
-- Organización de rutas y desplazamientos.
-- Apoyo a procesos de gestión territorial.
-- Aplicaciones vinculadas a logística y análisis geográfico.
-
-## Autor
-
-**Lucas Rodolfi**
-
-Licenciado en Geografía | Análisis territorial | Sistemas de Información Geográfica (SIG) | Python.
-
-GitHub: https://github.com/rodolfilucas18
+4. Usar el menú con los números del 1 al 8. Al iniciar se carga `ejemplo.csv` para poder probarlo enseguida.
 
 ---
+
+## 📌 Notas y próximas mejoras
+
+- La distancia se calcula de forma **aproximada** (distancia en grados × 111 km). Una mejora prevista es usar la **fórmula de Haversine** para obtener la distancia real sobre la superficie terrestre.
+- Agregar tests automáticos con `pytest`.
+- Visualizar la ruta en un mapa (por ejemplo con `folium`).
+
+---
+
+## 👤 Autor
+
+**Lucas Rodolfi**
+Licenciado en Geografía · Análisis territorial · Sistemas de Información Geográfica (SIG) · Python
+
+GitHub: [rodolfilucas18](https://github.com/rodolfilucas18)
